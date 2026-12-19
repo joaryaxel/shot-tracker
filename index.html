@@ -1,0 +1,2158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shot Tracker">
+<title>Shot Tracker</title>
+<style>
+/* ===== Look & feel: dark court theme with orange accents ===== */
+:root {
+  --bg: #0f1115; --panel: #171a21; --panel-2: #1f232c; --line: #2b303b;
+  --text: #e9ecf1; --muted: #9aa3b2;
+  --accent: #ff7a1a; --accent-text: #1a0d00;
+  --good: #2ecc71; --bad: #ff4d4f;
+  --hot: #e4572e; --avg: #d9a441; --cold: #3a7bd5; --none: #2a2f3a;
+  --court-line: rgba(255, 255, 255, 0.78);
+  --radius: 12px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%; }
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+h1 { font-size: 22px; margin: 6px 0 12px; }
+h2 { font-size: 16px; margin: 0 0 10px; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+[hidden] { display: none !important; }
+
+/* Top bar */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-block-end: 1px solid var(--line); background: var(--panel);
+  position: sticky; inset-block-start: 0; z-index: 5; }
+.brand { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.brand .ver { color: var(--muted); font-weight: 500; font-size: 12px; }
+.ball { width: 18px; height: 18px; border-radius: 50%; background: var(--accent);
+  box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.25); display: inline-block; }
+.tabs { display: flex; gap: 4px; }
+.tab { background: transparent; color: var(--muted); border: 0; padding: 8px 12px; border-radius: 8px; font: inherit; }
+.tab.active { background: var(--panel-2); color: var(--text); }
+
+main { padding: 12px 14px 40px; max-width: 1200px; margin: 0 auto; }
+
+/* Buttons */
+.btn { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.btn:active { transform: scale(0.98); }
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.btn.good { background: rgba(46, 204, 113, 0.15); border-color: var(--good); color: var(--good); }
+.btn.bad { background: rgba(255, 77, 79, 0.12); border-color: var(--bad); color: var(--bad); }
+.btn.danger { border-color: var(--bad); color: var(--bad); background: transparent; }
+.btn.big { padding: 14px 18px; font-size: 16px; }
+.btn.sm { padding: 7px 10px; font-size: 13px; }
+.btn.wide { width: 100%; }
+.row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.row.wrap { flex-wrap: wrap; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin: 10px 0; }
+
+/* Drill picker */
+.drill-group { margin: 10px 0 4px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+.drill-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.drill { text-align: start; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px; color: var(--text); font: inherit; cursor: pointer; }
+.drill b { display: block; margin-block-end: 2px; }
+.drill span { color: var(--muted); font-size: 13px; }
+.drill.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+
+/* Session layout */
+.session { display: grid; gap: 10px; }
+.stage { position: relative; background: #000; border-radius: var(--radius); overflow: hidden; }
+.stage video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; }
+.overlay { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.hint { position: absolute; inset-inline: 10px; inset-block-start: 10px; background: rgba(0, 0, 0, 0.72);
+  color: #fff; padding: 8px 12px; border-radius: 10px; font-weight: 600; text-align: center; pointer-events: none; }
+.maskview { position: absolute; inset-inline-end: 8px; inset-block-end: 8px; width: 110px; height: auto;
+  border: 1px solid var(--accent); border-radius: 6px; background: #000; pointer-events: none; image-rendering: pixelated; }
+.side { display: flex; flex-direction: column; gap: 4px; }
+.hud { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+.score-line { font-size: 34px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.score-line .pct { color: var(--accent); margin-inline-start: 8px; }
+.hud-sub { display: flex; justify-content: space-between; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hud-step { margin-block-start: 4px; font-weight: 600; }
+.hud-status { margin-block-start: 2px; color: var(--muted); font-size: 13px; }
+.hud-status.live { color: var(--good); }
+.adjust { background: var(--panel); border: 1px dashed var(--accent); border-radius: var(--radius); padding: 8px 10px; }
+.manual .btn { flex: 1; padding: 12px 6px; }
+.court-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; }
+.court { display: block; width: 100%; border-radius: 8px; }
+.settings { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; }
+.settings summary { cursor: pointer; font-weight: 600; }
+.settings label { display: block; margin: 10px 0; }
+.settings select, .settings input[type=range] { display: block; width: 100%; margin-block-start: 4px;
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px; font: inherit; }
+.settings .check { display: flex; gap: 8px; align-items: center; }
+
+/* Landscape phone on a tripod: video left, controls right, no top bar */
+@media (orientation: landscape) and (max-height: 600px) {
+  body.in-session .topbar { display: none; }
+  body.in-session main { padding: 6px; max-width: none; }
+  .session { grid-template-columns: 1fr 300px; height: calc(100dvh - 12px); }
+  .stage { height: 100%; }
+  .stage video { height: 100%; aspect-ratio: auto; }
+  .side { overflow-y: auto; height: 100%; padding-block-end: 20px; }
+  .score-line { font-size: 28px; }
+}
+@media (min-width: 900px) and (orientation: landscape) and (min-height: 601px) {
+  .session { grid-template-columns: 1fr 340px; }
+}
+
+/* Summary + history */
+.summary-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.score-badge { width: 92px; height: 92px; border-radius: 50%; border: 4px solid var(--accent);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.score-num { font-size: 30px; font-weight: 800; line-height: 1; }
+.score-grade { font-size: 11px; color: var(--muted); text-align: center; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; text-align: center; }
+.kpi-v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.kpi-l { color: var(--muted); font-size: 12px; }
+.advice { margin: 0; padding-inline-start: 18px; }
+.advice li { margin: 6px 0; }
+.grid2 { display: grid; gap: 10px; }
+@media (min-width: 760px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+table.zones { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.zones th, table.zones td { padding: 6px 4px; border-block-end: 1px solid var(--line); text-align: start; }
+.tag { font-size: 11px; padding: 2px 7px; border-radius: 99px; font-weight: 700; color: #fff; }
+.tag.hot { background: var(--hot); } .tag.avg { background: var(--avg); color: #1b1300; }
+.tag.cold { background: var(--cold); } .tag.none { background: var(--none); color: var(--muted); }
+.legend { display: flex; gap: 10px; flex-wrap: wrap; margin-block-start: 8px; font-size: 12px; color: var(--muted); }
+.lg::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 5px; vertical-align: -1px; }
+.lg.hot::before { background: var(--hot); } .lg.avg::before { background: var(--avg); }
+.lg.cold::before { background: var(--cold); } .lg.none::before { background: var(--none); }
+.hist-list { display: flex; flex-direction: column; gap: 6px; }
+.hist-item { display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.hist-item button.open { all: unset; cursor: pointer; flex: 1; }
+.hist-item .meta { color: var(--muted); font-size: 12.5px; }
+.guide li { margin: 10px 0; }
+
+/* Messages */
+.banner { background: rgba(255, 77, 79, 0.14); border-block-end: 1px solid var(--bad); color: var(--text); padding: 10px 14px; }
+.toast { position: fixed; inset-inline: 0; inset-block-end: 24px; margin: 0 auto; width: max-content; max-width: 90vw;
+  background: var(--panel-2); border: 1px solid var(--line); padding: 10px 16px; border-radius: 99px; z-index: 20; }
+@media (max-width: 520px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+
+</style>
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <div class="brand"><span class="ball" aria-hidden="true"></span>Shot Tracker <span class="ver">v1</span></div>
+  <nav class="tabs" aria-label="Main">
+    <button type="button" data-view="home" class="tab active">Train</button>
+    <button type="button" data-view="history" class="tab">History</button>
+    <button type="button" data-view="guide" class="tab">Setup</button>
+  </nav>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<main>
+  <!-- ================= TRAIN (home) ================= -->
+  <section id="view-home" class="view">
+    <h1>Pick a drill</h1>
+    <div id="drill-list" class="drill-list"></div>
+    <div class="card start-card">
+      <p id="drill-how" class="muted"></p>
+      <div class="row wrap">
+        <button type="button" id="btn-camera" class="btn primary big">Start with camera</button>
+        <button type="button" id="btn-video" class="btn big">Test with a video</button>
+        <input type="file" id="file-input" accept="video/*" hidden>
+      </div>
+      <p class="muted small">Camera needs the app to be opened from its https link (for example GitHub Pages). Videos work anywhere.</p>
+    </div>
+  </section>
+
+  <!-- ================= SESSION ================= -->
+  <section id="view-session" class="view" hidden>
+    <div class="session">
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="overlay" class="overlay"></canvas>
+        <div id="hint" class="hint" hidden></div>
+        <canvas id="maskview" class="maskview" hidden></canvas>
+      </div>
+
+      <aside class="side">
+        <div class="hud">
+          <div class="score-line"><span id="hud-made">0</span>/<span id="hud-att">0</span> <span id="hud-pct" class="pct">0%</span></div>
+          <div class="hud-sub"><span id="hud-streak"></span><span id="hud-clock">0:00</span></div>
+          <div id="hud-step" class="hud-step"></div>
+          <div id="hud-status" class="hud-status">Set the rim to start tracking</div>
+        </div>
+
+        <div class="row wrap">
+          <button type="button" id="btn-rim" class="btn primary">Set rim</button>
+          <button type="button" id="btn-start-timed" class="btn primary" hidden>Start 60 s</button>
+          <button type="button" id="btn-play" class="btn" hidden>Pause video</button>
+          <button type="button" id="btn-pause" class="btn">Pause tracking</button>
+        </div>
+
+        <div id="adjust" class="adjust" hidden>
+          <div class="muted small">Fine-tune the rim marker (it should sit exactly on the rim)</div>
+          <div class="row">
+            <button type="button" class="btn sm" data-adj="left" aria-label="Move left">◀</button>
+            <button type="button" class="btn sm" data-adj="up" aria-label="Move up">▲</button>
+            <button type="button" class="btn sm" data-adj="down" aria-label="Move down">▼</button>
+            <button type="button" class="btn sm" data-adj="right" aria-label="Move right">▶</button>
+            <button type="button" class="btn sm" data-adj="smaller" aria-label="Smaller">−</button>
+            <button type="button" class="btn sm" data-adj="bigger" aria-label="Bigger">+</button>
+            <button type="button" class="btn sm primary" data-adj="done">Done</button>
+          </div>
+        </div>
+
+        <div class="row manual">
+          <button type="button" id="btn-make" class="btn good">+ Make</button>
+          <button type="button" id="btn-miss" class="btn bad">+ Miss</button>
+          <button type="button" id="btn-flip" class="btn">Flip last</button>
+          <button type="button" id="btn-undo" class="btn">Undo</button>
+        </div>
+
+        <div class="court-box">
+          <div class="muted small" id="zone-label">Shooting from: Top 3 (tap the map to change)</div>
+          <canvas id="court-session" class="court"></canvas>
+        </div>
+
+        <details class="settings">
+          <summary>Settings</summary>
+          <label>Voice
+            <select id="set-voice">
+              <option value="off">Off</option>
+              <option value="en">English</option>
+              <option value="es">Español</option>
+            </select>
+          </label>
+          <label>Ball color
+            <select id="set-color">
+              <option value="orange">Orange ball (default)</option>
+              <option value="sampled">Use the color I tap</option>
+              <option value="motion">Any moving object (no color check)</option>
+            </select>
+          </label>
+          <button type="button" id="btn-sample" class="btn sm" hidden>Tap the ball on screen</button>
+          <label>Sensitivity <span class="muted small">(left = picks up more)</span>
+            <input type="range" id="set-sens" min="20" max="90" step="5">
+          </label>
+          <label class="check"><input type="checkbox" id="set-net"> Use net movement to confirm makes</label>
+          <label class="check"><input type="checkbox" id="set-debug"> Show what the tracker sees</label>
+          <label id="speed-wrap" hidden>Video speed
+            <select id="set-speed">
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+            </select>
+          </label>
+        </details>
+
+        <button type="button" id="btn-end" class="btn danger wide">End session</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= SUMMARY ================= -->
+  <section id="view-summary" class="view" hidden>
+    <div class="summary-head">
+      <div>
+        <h1 id="sum-title">Session</h1>
+        <div id="sum-date" class="muted"></div>
+      </div>
+      <div class="score-badge" id="sum-score-badge">
+        <div id="sum-score" class="score-num">–</div>
+        <div id="sum-grade" class="score-grade"></div>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-v" id="sum-made">0/0</div><div class="kpi-l">Makes</div></div>
+      <div class="kpi"><div class="kpi-v" id="sum-pct">0%</div><div class="kpi-l">Shooting</div></div>
+      <div class="kpi"><div class="kpi-v" id="sum-streak">0</div><div class="kpi-l">Best streak</div></div>
+      <div class="kpi"><div class="kpi-v" id="sum-time">0:00</div><div class="kpi-l">Time</div></div>
+    </div>
+    <div class="card">
+      <h2>Coach's notes</h2>
+      <ul id="sum-advice" class="advice"></ul>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Shot chart</h2>
+        <canvas id="court-summary" class="court"></canvas>
+        <div class="legend"><span class="lg hot">Hot</span><span class="lg avg">OK</span><span class="lg cold">Cold</span><span class="lg none">Under 3 shots</span></div>
+      </div>
+      <div class="card">
+        <h2>Zone breakdown</h2>
+        <table class="zones">
+          <thead><tr><th>Zone</th><th>Made</th><th>%</th><th></th></tr></thead>
+          <tbody id="sum-zones"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="row wrap">
+      <button type="button" id="btn-again" class="btn primary">Train again</button>
+      <button type="button" id="btn-csv" class="btn">Export CSV</button>
+      <button type="button" id="btn-home" class="btn">Back</button>
+    </div>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <section id="view-history" class="view" hidden>
+    <h1>History</h1>
+    <div class="grid2">
+      <div class="card">
+        <h2>All-time shot chart</h2>
+        <canvas id="court-history" class="court"></canvas>
+        <div class="legend"><span class="lg hot">Hot</span><span class="lg avg">OK</span><span class="lg cold">Cold</span><span class="lg none">Under 3 shots</span></div>
+      </div>
+      <div class="card">
+        <h2>Sessions</h2>
+        <div id="hist-list" class="hist-list"></div>
+        <div class="row wrap">
+          <button type="button" id="btn-csv-all" class="btn sm">Export all (CSV)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SETUP GUIDE ================= -->
+  <section id="view-guide" class="view" hidden>
+    <h1>Setup in 5 steps</h1>
+    <ol class="guide">
+      <li><b>Phone on a tripod, sideways (landscape).</b> Put it on the side of the court, about the free-throw line extended, 4–7 m from the rim. A side view lets the app see if the ball goes in front of, through, or behind the rim.</li>
+      <li><b>Rim fully in view</b>, with some space above it (about 2 m) and the net visible. Don't zoom in.</li>
+      <li><b>Tap “Set rim”</b>, tap near the rim, then tap its left and right edges in the zoomed view. Use the arrows to make the orange line sit exactly on the rim.</li>
+      <li><b>Pick your spot</b> on the court map (spot drills do this for you), then shoot. The app counts makes and misses. Use <i>+ Make / + Miss / Flip last</i> to fix any mistake.</li>
+      <li><b>Keep the phone still.</b> If it moves, set the rim again. Turn on “Show what the tracker sees” to check it's finding the ball (green circle).</li>
+    </ol>
+    <div class="card">
+      <h2>Tips</h2>
+      <ul>
+        <li>Good light helps. Evening sun straight into the camera makes the ball hard to see.</li>
+        <li>If your ball isn't bright orange, choose <i>Ball color → Use the color I tap</i> and tap the ball.</li>
+        <li>Add the app to your Home Screen (Share → Add to Home Screen) to open it full screen.</li>
+        <li>Your sessions are saved on this phone only (in Safari's storage). Export CSV to keep a copy.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script>
+/* =====================================================================
+ * PART 1 — THE TRACKER  (finds the ball near the rim, decides MAKE / MISS)
+ * ---------------------------------------------------------------------
+ * The big idea, in 4 steps:
+ *  1. You tap the rim once, so the app knows where the rim is on screen.
+ *  2. Every video frame we cut out a small window around the rim
+ *     (the "ROI" = region of interest) and resize it so the rim is
+ *     always 40 pixels wide. Same size every time = same rules work
+ *     whether the phone is close or far.
+ *  3. BallFinder: compares that window with a slowly-learned picture of
+ *     the "empty" scene (the background). Pixels that CHANGED and look
+ *     like BALL COLOR are ball pixels. Touching ball pixels are grouped
+ *     into blobs, and we keep the blob with a ball-like size and shape.
+ *  4. ShotJudge: follows the ball in "rim units":
+ *        u = left/right, v = up/down, 1 unit = 1 rim width,
+ *        (0,0) = center of the rim, v < 0 means ABOVE the rim.
+ *     Ball above the rim .............................. a shot is in the air
+ *     Ball crosses the rim line inside the rim, then
+ *     shows up below it (and doesn't bounce back up) ... MAKE
+ *     Ball drops outside the rim / disappears ........... MISS
+ * ===================================================================== */
+(function (root) {
+  'use strict';
+
+  // ---------- Settings (all tunable; the app's Settings panel changes some) ----------
+  const DEFAULTS = {
+    // Analysis window, measured in rim widths around the rim center
+    roiRimPx: 40,          // the rim is resized to 40 px wide inside the window
+    roiLeft: 3.0, roiRight: 3.0, roiUp: 4.0, roiDown: 2.5,
+
+    // Ball finder
+    motionThreshold: 45,   // 0-765: how much a pixel must change vs the background
+    bgAlpha: 0.05,         // how fast the background "learns" still pixels
+    bgAlphaMoving: 0.003,  // ...and pixels where something is moving (much slower)
+    colorMode: 'orange',   // 'orange' | 'sampled' (color you tapped) | 'motion' (no color check)
+    hueMin: 0, hueMax: 42, minSat: 0.28, minVal: 0.10,   // what counts as "basketball orange"
+    sampledHue: 22, sampledSat: 0.6, hueTolerance: 16,    // used when colorMode = 'sampled'
+    ballDiameter: 0.53,    // a ball is ~9.5 in wide, a rim ~18 in -> ball = 0.53 rim widths
+
+    // Shot judge (all in rim units / seconds)
+    aboveV: -0.15,         // ball center this far above the rim line = "above the rim"
+    entryU: 2.6,           // ...and within this distance left/right of the rim center
+    crossU: 0.55,          // where the ball crosses the rim line must be within +-0.55 = inside the rim
+    insideU: 0.8,          // below the rim, farther than this sideways = it fell outside
+    belowVMin: 0.2, belowVMax: 2.4,  // the "below the rim" band
+    confirmWindow: 0.45,   // wait this long after a make to be sure it didn't rattle back out
+    lostTimeout: 1.0,      // ball not seen for this long -> decide the shot
+    attemptMax: 4.0,       // a shot can't last longer than this
+    cooldown: 0.8,         // ignore everything for a moment after a decision (no double counts)
+    netAssist: true,       // if the ball hides in the net, use net movement to confirm a make
+    netSpike: 0.10         // share of net-area pixels that must move to count as "net moved"
+  };
+
+  // ---------- Color check: is this pixel basketball-colored? ----------
+  // Converts RGB to HSV (hue = color angle, saturation = how colorful, value = brightness)
+  function colorOk(r, g, b, o) {
+    const max = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    const min = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    const val = max / 255;
+    if (val < o.minVal) return false;            // too dark to tell
+    const c = max - min;
+    if (max === 0 || c === 0) return false;      // pure gray / white / black
+    const sat = c / max;
+    let h;
+    if (max === r) h = 60 * (((g - b) / c) % 6);
+    else if (max === g) h = 60 * ((b - r) / c + 2);
+    else h = 60 * ((r - g) / c + 4);
+    if (h < 0) h += 360;
+    if (o.colorMode === 'sampled') {
+      let dh = Math.abs(h - o.sampledHue);
+      if (dh > 180) dh = 360 - dh;
+      return dh <= o.hueTolerance && sat >= Math.max(0.12, o.sampledSat - 0.35);
+    }
+    if (sat < o.minSat) return false;
+    return (h >= o.hueMin && h <= o.hueMax) || h >= 350;
+  }
+
+  // =====================================================================
+  // BallFinder — looks at ONE window image and returns the best ball blob
+  // =====================================================================
+  function BallFinder(opts) {
+    this.o = opts || Object.assign({}, DEFAULTS);
+    this.bg = null;
+    this.W = 0; this.H = 0;
+  }
+
+  BallFinder.prototype.reset = function () { this.bg = null; };
+
+  // Start the background from the current frame
+  BallFinder.prototype._init = function (img) {
+    const W = img.width, H = img.height, N = W * H, d = img.data;
+    this.W = W; this.H = H;
+    this.bg = new Float32Array(N * 3);
+    for (let i = 0, p = 0, q = 0; i < N; i++, p += 4, q += 3) {
+      this.bg[q] = d[p]; this.bg[q + 1] = d[p + 1]; this.bg[q + 2] = d[p + 2];
+    }
+    this.fg = new Uint8Array(N);     // 1 = pixel changed vs background
+    this.raw = new Uint8Array(N);    // 1 = changed AND ball-colored
+    this.tmp = new Uint8Array(N);
+    this.mask = new Uint8Array(N);   // raw, slightly "grown" so net strings don't split the ball
+    this.labels = new Int32Array(N);
+    this.stack = new Int32Array(N);
+  };
+
+  BallFinder.prototype.find = function (img, predict) {
+    const o = this.o;
+    const W = img.width, H = img.height, N = W * H, d = img.data;
+    if (!this.bg || this.W !== W || this.H !== H) {
+      this._init(img);
+      return { ball: null, blobs: [], netMotion: 0, motion: 0 };
+    }
+    const bg = this.bg, fg = this.fg, raw = this.raw;
+    const useColor = o.colorMode !== 'motion';
+    let moving = 0;
+
+    // 1) Which pixels changed, and which of those are ball-colored?
+    for (let i = 0, p = 0, q = 0; i < N; i++, p += 4, q += 3) {
+      const r = d[p], g = d[p + 1], b = d[p + 2];
+      const dr = r - bg[q], dg = g - bg[q + 1], db = b - bg[q + 2];   // (no Math.abs here: this loop runs ~60,000 times per frame)
+      const diff = (dr < 0 ? -dr : dr) + (dg < 0 ? -dg : dg) + (db < 0 ? -db : db);
+      let isFg = 0, isBall = 0;
+      if (diff > o.motionThreshold) {
+        isFg = 1; moving++;
+        isBall = (!useColor || colorOk(r, g, b, o)) ? 1 : 0;
+      }
+      fg[i] = isFg; raw[i] = isBall;
+      // 2) Slowly learn the background (much slower where something moves)
+      const a = isFg ? o.bgAlphaMoving : o.bgAlpha;
+      bg[q] += (r - bg[q]) * a; bg[q + 1] += (g - bg[q + 1]) * a; bg[q + 2] += (b - bg[q + 2]) * a;
+    }
+    const motion = moving / N;
+    if (motion > 0.45) {
+      // Almost everything changed at once: light changed or the phone moved. Start over.
+      this._init(img);
+      return { ball: null, blobs: [], netMotion: 0, motion: motion, reset: true };
+    }
+
+    // 3) Grow ball pixels by 1 px (3x3) so a ball split by net strings stays one blob
+    const tmp = this.tmp, mask = this.mask;
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const i = row + x;
+        tmp[i] = raw[i] | (x > 0 ? raw[i - 1] : 0) | (x < W - 1 ? raw[i + 1] : 0);
+      }
+    }
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const i = row + x;
+        mask[i] = tmp[i] | (y > 0 ? tmp[i - W] : 0) | (y < H - 1 ? tmp[i + W] : 0);
+      }
+    }
+
+    // 4) Group touching pixels into blobs and measure each one
+    const R = o.roiRimPx;
+    const rimX = o.roiLeft * R, rimY = o.roiUp * R;   // rim center inside the window
+    const rb = (o.ballDiameter / 2) * R;               // expected ball radius in px
+    const A0 = Math.PI * rb * rb;                      // expected ball area in px
+    const blobs = this._blobs(W, H, Math.max(6, A0 * 0.12));
+
+    // 5) How much is the net moving? (helps when the ball hides inside the net)
+    const nx0 = Math.max(0, Math.floor(rimX - 0.42 * R)), nx1 = Math.min(W - 1, Math.ceil(rimX + 0.42 * R));
+    const ny0 = Math.max(0, Math.floor(rimY + 0.15 * R)), ny1 = Math.min(H - 1, Math.ceil(rimY + 1.1 * R));
+    let netMoving = 0, netTotal = 0;
+    for (let y = ny0; y <= ny1; y++) {
+      for (let x = nx0; x <= nx1; x++) { netTotal++; netMoving += fg[y * W + x]; }
+    }
+    const netMotion = netTotal ? netMoving / netTotal : 0;
+
+    // 6) Pick the most ball-like blob
+    let best = null;
+    for (const bl of blobs) {
+      const bw = bl.x1 - bl.x0 + 1, bh = bl.y1 - bl.y0 + 1;
+      const fill = bl.area / (bw * bh);
+      const aspect = Math.max(bw, bh) / Math.max(1, Math.min(bw, bh));
+      bl.u = (bl.cx - rimX) / R;
+      bl.v = (bl.cy - rimY) / R;
+      bl.r = Math.sqrt(bl.area / Math.PI) / R;
+      bl.ok = bl.area >= A0 * 0.12 && bl.area <= A0 * 2.6 && fill >= 0.28 && aspect <= 3.2 &&
+              Math.max(bw, bh) <= rb * 6.4;
+      if (!bl.ok) continue;
+      let score = -Math.abs(Math.log(bl.area / A0)) - 1.2 * Math.abs(fill - 0.72) - 0.25 * (aspect - 1);
+      if (predict) score -= 0.6 * Math.hypot(bl.u - predict.u, bl.v - predict.v);
+      bl.score = score;
+      if (!best || score > best.score) best = bl;
+    }
+    const ball = best ? { u: best.u, v: best.v, r: best.r, x: best.cx, y: best.cy, area: best.area } : null;
+    return { ball: ball, blobs: blobs, netMotion: netMotion, motion: motion };
+  };
+
+  // Connected components (8-neighbors) on the grown mask; area/center use the real ball pixels
+  BallFinder.prototype._blobs = function (W, H, minArea) {
+    const mask = this.mask, raw = this.raw, labels = this.labels, stack = this.stack;
+    labels.fill(0);
+    const out = [];
+    let next = 0;
+    for (let start = 0; start < W * H; start++) {
+      if (!mask[start] || labels[start]) continue;
+      next++;
+      let sp = 0; stack[sp++] = start; labels[start] = next;
+      let area = 0, sx = 0, sy = 0, x0 = W, y0 = H, x1 = -1, y1 = -1;
+      while (sp > 0) {
+        const i = stack[--sp];
+        const x = i % W, y = (i - x) / W;
+        if (raw[i]) {
+          area++; sx += x; sy += y;
+          if (x < x0) x0 = x; if (x > x1) x1 = x;
+          if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y + dy; if (yy < 0 || yy >= H) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx; if (xx < 0 || xx >= W) continue;
+            const j = yy * W + xx;
+            if (mask[j] && !labels[j]) { labels[j] = next; stack[sp++] = j; }
+          }
+        }
+      }
+      if (area >= minArea) out.push({ area: area, cx: sx / area, cy: sy / area, x0: x0, y0: y0, x1: x1, y1: y1 });
+    }
+    return out;
+  };
+
+  // =====================================================================
+  // ShotJudge — a small "state machine": idle -> attempt -> make/miss
+  // =====================================================================
+  function ShotJudge(opts) {
+    this.o = opts || Object.assign({}, DEFAULTS);
+    this.reset();
+  }
+
+  ShotJudge.prototype.reset = function () {
+    this.state = 'idle';
+    this.hits = [];          // recent "ball above the rim" sightings while idle
+    this.path = [];          // ball positions during the current shot
+    this.start = 0;
+    this.lastSeen = 0;
+    this.lastAbove = null;   // last time the ball was at/above the rim, near it
+    this.pending = null;     // ball went through -> waiting to confirm the make
+    this.cancelHits = 0;
+    this.outsideAt = null;   // first time the ball was seen below the rim, outside it
+    this.cooldownUntil = -Infinity;
+    this.netMax = 0;
+    this.lastT = null;
+  };
+
+  // Where do we expect the ball now? (helps BallFinder pick the right blob)
+  ShotJudge.prototype.predict = function (t) {
+    const p = this.path;
+    if (this.state !== 'attempt' || p.length < 2) return null;
+    const a = p[p.length - 2], b = p[p.length - 1];
+    const dt = b.t - a.t;
+    if (dt <= 0 || t - b.t > 0.3) return null;
+    const k = (t - b.t) / dt;
+    return { u: b.u + (b.u - a.u) * k, v: b.v + (b.v - a.v) * k };
+  };
+
+  ShotJudge.prototype._descending = function () {
+    const la = this.lastAbove;
+    if (!la) return false;
+    const before = this.path.filter(function (p) { return p.t <= la.t; });
+    if (before.length < 2) return false;
+    return before[before.length - 1].v > before[before.length - 2].v;
+  };
+
+  ShotJudge.prototype._finish = function (type, t, assisted) {
+    const ev = {
+      type: type, t: t, start: this.start,
+      cross: this.pending ? this.pending.uc : null,
+      assisted: !!assisted,
+      path: this.path.slice()
+    };
+    this.state = 'idle';
+    this.hits = []; this.path = [];
+    this.pending = null; this.outsideAt = null; this.lastAbove = null;
+    this.cancelHits = 0; this.netMax = 0;
+    this.cooldownUntil = t + this.o.cooldown;
+    return ev;
+  };
+
+  // Call once per frame. t = seconds, ball = {u, v} or null, netMotion = 0..1
+  // Returns null, or an event: {type: 'attempt'} / {type: 'make'} / {type: 'miss'}
+  ShotJudge.prototype.update = function (t, ball, netMotion) {
+    const o = this.o;
+    if (this.lastT !== null && t < this.lastT - 0.05) this.reset();   // video was rewound
+    this.lastT = t;
+    if (t < this.cooldownUntil) return null;
+
+    // ---- Waiting for a shot ----
+    if (this.state === 'idle') {
+      if (ball && ball.v < o.aboveV && Math.abs(ball.u) < o.entryU) {
+        this.hits = this.hits.filter(function (h) { return t - h.t < 0.6; });
+        this.hits.push({ t: t, u: ball.u, v: ball.v });
+        if (this.hits.length >= 2) {   // seen above the rim twice -> it's a shot
+          this.state = 'attempt';
+          this.start = this.hits[0].t;
+          this.path = this.hits.slice();
+          this.lastSeen = t;
+          this.lastAbove = { t: t, u: ball.u, v: ball.v };
+          this.pending = null; this.outsideAt = null; this.netMax = 0; this.cancelHits = 0;
+          return { type: 'attempt', t: t };
+        }
+      }
+      return null;
+    }
+
+    // ---- A shot is in the air ----
+    this.netMax = Math.max(this.netMax, netMotion || 0);
+    if (ball) {
+      this.lastSeen = t;
+      this.path.push({ t: t, u: ball.u, v: ball.v });
+      if (this.path.length > 120) this.path.shift();
+      const au = Math.abs(ball.u);
+
+      if (ball.v < 0.05) {
+        // At or above the rim line
+        if (au < 1.6) {
+          if (this.pending && ball.v < -0.1) {
+            // It went "through" but now it's back above the rim -> it rattled out (needs 2 sightings)
+            if (++this.cancelHits >= 2) { this.pending = null; this.cancelHits = 0; }
+          } else if (!this.pending) {
+            this.lastAbove = { t: t, u: ball.u, v: ball.v };
+            this.netMax = 0;
+          }
+          this.outsideAt = null;
+        }
+      } else if (ball.v >= o.belowVMin && ball.v <= o.belowVMax) {
+        // Below the rim line
+        this.cancelHits = 0;
+        const la = this.lastAbove;
+        if (!this.pending && la && t - la.t < 0.6) {
+          // Where did it cross the rim line? (straight line between the two sightings)
+          const k = (0 - la.v) / (ball.v - la.v);
+          const uc = la.u + k * (ball.u - la.u);
+          if (Math.abs(uc) <= o.crossU && au <= o.insideU) this.pending = { t: t, uc: uc };
+          else if (au > o.insideU) this.outsideAt = this.outsideAt === null ? t : this.outsideAt;
+        } else if (!this.pending && au > o.insideU) {
+          this.outsideAt = this.outsideAt === null ? t : this.outsideAt;
+        }
+      }
+    }
+
+    // ---- Decide ----
+    if (this.pending && t - this.pending.t >= o.confirmWindow) return this._finish('make', t);
+    if (!this.pending && this.outsideAt !== null && t - this.outsideAt >= 0.25) return this._finish('miss', t);
+    if (t - this.lastSeen >= o.lostTimeout) {
+      if (this.pending) return this._finish('make', t);
+      const la = this.lastAbove;
+      if (o.netAssist && la && Math.abs(la.u) <= 0.5 && la.v > -1.2 &&
+          this.netMax >= o.netSpike && this._descending()) {
+        return this._finish('make', t, true);
+      }
+      return this._finish('miss', t);
+    }
+    if (t - this.start >= o.attemptMax) return this._finish(this.pending ? 'make' : 'miss', t);
+    return null;
+  };
+
+  // =====================================================================
+  // ShotTracker — glues it together for the browser (video -> window -> finder -> judge)
+  // =====================================================================
+  function ShotTracker(opts) {
+    this.o = Object.assign({}, DEFAULTS, opts || {});
+    this.finder = new BallFinder(this.o);   // all three share the same settings object
+    this.judge = new ShotJudge(this.o);
+    this.rim = null; this.roi = null;
+    this.canvas = document.createElement('canvas');
+    this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
+  }
+
+  ShotTracker.prototype.set = function (patch) { Object.assign(this.o, patch); };
+
+  // rim = {x, y, w} in video pixels (center of the rim and its width)
+  ShotTracker.prototype.setRim = function (rim) {
+    const o = this.o, w = rim.w;
+    const scale = o.roiRimPx / w;
+    const sw = (o.roiLeft + o.roiRight) * w, sh = (o.roiUp + o.roiDown) * w;
+    this.roi = {
+      sx: rim.x - o.roiLeft * w, sy: rim.y - o.roiUp * w, sw: sw, sh: sh,
+      dw: Math.round(sw * scale), dh: Math.round(sh * scale), scale: scale
+    };
+    this.canvas.width = this.roi.dw; this.canvas.height = this.roi.dh;
+    this.rim = rim;
+    this.finder.reset(); this.judge.reset();
+  };
+
+  ShotTracker.prototype.process = function (source, vw, vh, t) {
+    const r = this.roi;
+    if (!r) return null;
+    const ctx = this.ctx;
+    // Clip the window to the frame (Safari may draw nothing if we ask for pixels outside it)
+    const x0 = Math.max(0, r.sx), y0 = Math.max(0, r.sy);
+    const x1 = Math.min(vw, r.sx + r.sw), y1 = Math.min(vh, r.sy + r.sh);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, r.dw, r.dh);
+    if (x1 > x0 && y1 > y0) {
+      ctx.drawImage(source, x0, y0, x1 - x0, y1 - y0,
+        (x0 - r.sx) * r.scale, (y0 - r.sy) * r.scale, (x1 - x0) * r.scale, (y1 - y0) * r.scale);
+    }
+    const img = ctx.getImageData(0, 0, r.dw, r.dh);
+    const found = this.finder.find(img, this.judge.predict(t));
+    const event = this.judge.update(t, found.ball, found.netMotion);
+    return {
+      ball: found.ball, blobs: found.blobs, netMotion: found.netMotion, motion: found.motion,
+      event: event, state: this.judge.state, w: r.dw, h: r.dh
+    };
+  };
+
+  // When a video ends mid-shot, force a decision
+  ShotTracker.prototype.flush = function (t) {
+    if (this.judge.state !== 'attempt') return null;
+    return this.judge.update(t + this.o.lostTimeout + 0.01, null, 0);
+  };
+
+  const api = { DEFAULTS: DEFAULTS, colorOk: colorOk, BallFinder: BallFinder, ShotJudge: ShotJudge, ShotTracker: ShotTracker };
+  root.ShotTrackerCore = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* =====================================================================
+ * PART 2 — THE COURT  (zones, hot/cold colors, the shot-chart drawing)
+ * ---------------------------------------------------------------------
+ * Uses a FIBA half court in meters (the court size used in Mexico):
+ *   x = 0 (left sideline) ... 15 (right sideline)
+ *   y = 0 (baseline) going out toward half court
+ *   basket center at (7.5, 1.575), 3-pt line 6.75 m (6.60 m in the corners)
+ * "Left" and "right" are from YOUR view when you face the basket.
+ * ===================================================================== */
+(function (root) {
+  'use strict';
+
+  const C = { W: 15, H: 9.6, bx: 7.5, by: 1.575, r3: 6.75, c3: 6.6, laneW: 4.9, laneL: 5.8, ftR: 1.8 };
+  C.cornerY = C.by + Math.sqrt(C.r3 * C.r3 - C.c3 * C.c3);   // where the arc meets the corner line
+
+  // The 11 zones. label = where the % is written on the map (meters)
+  const ZONES = [
+    { id: 'c3L',   name: 'Left corner 3',       es: 'esquina izquierda de tres', type: 'three', label: [0.45, 1.5] },
+    { id: 'w3L',   name: 'Left wing 3',         es: 'ala izquierda de tres',     type: 'three', label: [2.0, 7.0] },
+    { id: 't3',    name: 'Top 3',               es: 'tres de frente',            type: 'three', label: [7.5, 8.9] },
+    { id: 'w3R',   name: 'Right wing 3',        es: 'ala derecha de tres',       type: 'three', label: [13.0, 7.0] },
+    { id: 'c3R',   name: 'Right corner 3',      es: 'esquina derecha de tres',   type: 'three', label: [14.55, 1.5] },
+    { id: 'bmL',   name: 'Left baseline mid',   es: 'media distancia, fondo izquierdo', type: 'mid', label: [3.1, 2.2] },
+    { id: 'emL',   name: 'Left elbow mid',      es: 'codo izquierdo',            type: 'mid', label: [3.7, 5.4] },
+    { id: 'tm',    name: 'Top mid / free throw', es: 'media distancia de frente', type: 'mid', label: [7.5, 6.9] },
+    { id: 'emR',   name: 'Right elbow mid',     es: 'codo derecho',              type: 'mid', label: [11.3, 5.4] },
+    { id: 'bmR',   name: 'Right baseline mid',  es: 'media distancia, fondo derecho', type: 'mid', label: [11.9, 2.2] },
+    { id: 'paint', name: 'Paint',               es: 'la pintura',                type: 'paint', label: [7.5, 3.4] }
+  ];
+  const BY_ID = {};
+  ZONES.forEach(function (z, i) { z.index = i; BY_ID[z.id] = z; });
+
+  // Starter targets for hot / cold (change them as you get better)
+  const TARGETS = {
+    three: { cold: 0.30, hot: 0.40 },
+    mid:   { cold: 0.35, hot: 0.45 },
+    paint: { cold: 0.50, hot: 0.65 }
+  };
+  const MIN_SHOTS = 3;   // fewer shots than this = no color yet
+
+  // Which zone is the point (x, y) in?
+  function zoneAt(x, y) {
+    const dx = x - C.bx, dy = y - C.by;
+    const dist = Math.hypot(dx, dy);
+    const three = y <= C.cornerY ? Math.abs(dx) >= C.c3 : dist >= C.r3;
+    const ang = Math.atan2(dx, Math.max(dy, 0.001)) * 180 / Math.PI;   // 0 = straight out from the rim
+    if (three) {
+      if (y <= C.cornerY) return dx < 0 ? 'c3L' : 'c3R';
+      return ang < -25 ? 'w3L' : (ang > 25 ? 'w3R' : 't3');
+    }
+    if (Math.abs(dx) <= C.laneW / 2 && y <= C.laneL) return 'paint';
+    if (y <= 4.3) return dx < 0 ? 'bmL' : 'bmR';
+    return ang < -25 ? 'emL' : (ang > 25 ? 'emR' : 'tm');
+  }
+
+  // Count makes / attempts per zone
+  function zoneStats(shots) {
+    const st = {};
+    ZONES.forEach(function (z) { st[z.id] = { made: 0, att: 0 }; });
+    (shots || []).forEach(function (s) {
+      if (!st[s.zone]) return;
+      st[s.zone].att++;
+      if (s.made) st[s.zone].made++;
+    });
+    return st;
+  }
+
+  // 'none' | 'cold' | 'avg' | 'hot'
+  function zoneStatus(zoneId, s) {
+    if (!s || s.att < MIN_SHOTS) return 'none';
+    const t = TARGETS[BY_ID[zoneId].type];
+    const p = s.made / s.att;
+    if (p >= t.hot) return 'hot';
+    if (p < t.cold) return 'cold';
+    return 'avg';
+  }
+
+  function hexToRgb(hex, fallback) {
+    const m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim());
+    if (!m) return fallback;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  // =====================================================================
+  // CourtMap — draws the shot chart on a <canvas>; tap a zone to pick it
+  // =====================================================================
+  function CourtMap(canvas, opts) {
+    this.canvas = canvas;
+    this.opts = opts || {};
+    this.stats = zoneStats([]);
+    this.selected = null;
+    this.onPick = null;
+    this._grid = null; this._gridW = 0; this._gridH = 0;
+    const self = this;
+    if (this.opts.pickable) {
+      canvas.style.cursor = 'pointer';
+      canvas.addEventListener('pointerdown', function (e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width * C.W;
+        const y = (e.clientY - rect.top) / rect.height * C.H;
+        const z = zoneAt(x, y);
+        self.selected = z;
+        self.draw();
+        if (self.onPick) self.onPick(z);
+      });
+    }
+  }
+
+  CourtMap.prototype.setShots = function (shots) { this.stats = zoneStats(shots); };
+
+  CourtMap.prototype._colors = function () {
+    const cs = getComputedStyle(document.documentElement);
+    const get = function (name, fb) { return hexToRgb(cs.getPropertyValue(name), fb); };
+    return {
+      hot: get('--hot', [228, 87, 46]), avg: get('--avg', [217, 164, 65]),
+      cold: get('--cold', [58, 123, 213]), none: get('--none', [42, 47, 58]),
+      line: cs.getPropertyValue('--court-line').trim() || 'rgba(255,255,255,0.75)',
+      text: cs.getPropertyValue('--text').trim() || '#ffffff'
+    };
+  };
+
+  CourtMap.prototype.draw = function () {
+    const cv = this.canvas;
+    const cssW = cv.clientWidth || 300;
+    const cssH = cssW * C.H / C.W;
+    cv.style.height = cssH + 'px';
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(1, Math.round(cssW * dpr)), H = Math.max(1, Math.round(cssH * dpr));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const s = W / C.W;   // pixels per meter
+    const ctx = cv.getContext('2d');
+    const col = this._colors();
+
+    // 1) Which zone is each pixel in? (computed once per size, then reused)
+    if (!this._grid || this._gridW !== W || this._gridH !== H) {
+      this._grid = new Uint8Array(W * H);
+      for (let py = 0; py < H; py++) {
+        for (let px = 0; px < W; px++) {
+          this._grid[py * W + px] = BY_ID[zoneAt((px + 0.5) / s, (py + 0.5) / s)].index;
+        }
+      }
+      this._gridW = W; this._gridH = H;
+    }
+
+    // 2) Paint every zone with its hot / avg / cold color
+    const zoneRgb = ZONES.map(function (z) { return col[zoneStatus(z.id, this.stats[z.id])]; }, this);
+    const sel = this.selected ? BY_ID[this.selected].index : -1;
+    const img = ctx.createImageData(W, H);
+    const d = img.data, g = this._grid;
+    for (let i = 0, p = 0; i < W * H; i++, p += 4) {
+      const zi = g[i], c = zoneRgb[zi];
+      let r = c[0], gg = c[1], b = c[2];
+      if (zi === sel) { r = r + (255 - r) * 0.35; gg = gg + (255 - gg) * 0.35; b = b + (255 - b) * 0.35; }
+      d[p] = r; d[p + 1] = gg; d[p + 2] = b; d[p + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+
+    // 3) Court lines
+    ctx.save();
+    ctx.scale(s, s);
+    ctx.lineWidth = 2 / s * dpr * 0.6;
+    ctx.strokeStyle = col.line;
+    ctx.strokeRect(0, 0, C.W, C.H);
+    ctx.strokeRect(C.bx - C.laneW / 2, 0, C.laneW, C.laneL);           // the paint
+    ctx.beginPath(); ctx.arc(C.bx, C.laneL, C.ftR, 0, Math.PI); ctx.stroke();   // free-throw circle
+    ctx.beginPath();                                                     // 3-pt line
+    ctx.moveTo(C.bx - C.c3, 0); ctx.lineTo(C.bx - C.c3, C.cornerY);
+    const a0 = Math.atan2(C.cornerY - C.by, C.c3), a1 = Math.PI - a0;
+    ctx.arc(C.bx, C.by, C.r3, a1, a0, true);
+    ctx.lineTo(C.bx + C.c3, 0);
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(C.bx - 0.9, 1.2); ctx.lineTo(C.bx + 0.9, 1.2); ctx.stroke();   // backboard
+    ctx.beginPath(); ctx.arc(C.bx, C.by, 0.225, 0, Math.PI * 2); ctx.stroke();               // rim
+    ctx.restore();
+
+    // 4) Numbers on each zone
+    const fontPx = Math.max(10, Math.round(W / 34));
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '600 ' + fontPx + 'px -apple-system, system-ui, sans-serif';
+    ctx.fillStyle = col.text;
+    ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 3 * dpr;
+    ZONES.forEach(function (z) {
+      const st = this.stats[z.id];
+      const x = z.label[0] * s, y = z.label[1] * s;
+      if (st.att > 0) {
+        ctx.fillText(Math.round(100 * st.made / st.att) + '%', x, y - fontPx * 0.55);
+        ctx.font = '400 ' + Math.round(fontPx * 0.8) + 'px -apple-system, system-ui, sans-serif';
+        ctx.fillText(st.made + '/' + st.att, x, y + fontPx * 0.5);
+        ctx.font = '600 ' + fontPx + 'px -apple-system, system-ui, sans-serif';
+      } else if (this.opts.showDash !== false) {
+        ctx.fillText('·', x, y);
+      }
+    }, this);
+    ctx.shadowBlur = 0;
+  };
+
+  const api = {
+    C: C, ZONES: ZONES, BY_ID: BY_ID, TARGETS: TARGETS, MIN_SHOTS: MIN_SHOTS,
+    zoneAt: zoneAt, zoneStats: zoneStats, zoneStatus: zoneStatus, CourtMap: CourtMap
+  };
+  root.Court = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* =====================================================================
+ * PART 3 — DRILLS, SCORE AND ADVICE
+ * ---------------------------------------------------------------------
+ * Three kinds of drills:
+ *   free  : shoot anywhere, you pick the zone on the court map
+ *   steps : a list of spots/moves, N shots each; the app moves you along
+ *   timed : as many makes as you can in X seconds
+ * Score (0-100) and advice are simple, readable rules — easy to change.
+ * ===================================================================== */
+(function (root) {
+  'use strict';
+
+  function spots(zones, shots, extra) {
+    return zones.map(function (z) { return Object.assign({ zone: z, shots: shots }, extra || {}); });
+  }
+
+  const DRILLS = [
+    { id: 'free', group: 'Shooting', kind: 'free', name: 'Free shooting',
+      how: 'Shoot from anywhere. Tap the court map to tell the app where you are shooting from.' },
+
+    { id: 'spot3', group: 'Shooting', kind: 'steps', name: '5-spot 3s — catch & shoot', target: 0.40,
+      steps: spots(['c3L', 'w3L', 't3', 'w3R', 'c3R'], 10),
+      how: 'Spin the ball out to yourself, catch it on the hop and go straight up. Same rhythm on every shot.' },
+
+    { id: 'pullmid', group: 'Shooting', kind: 'steps', name: 'Mid-range pull-ups', target: 0.45,
+      steps: spots(['bmL', 'emL', 'tm', 'emR', 'bmR'], 8),
+      how: 'Start beyond the arc. One or two hard dribbles, stop on balance, rise straight up — no fading.' },
+
+    { id: 'lukastop', group: 'Luka moves', kind: 'steps', name: 'Speed stop → pull-up', target: 0.40,
+      steps: spots(['emL', 'tm', 'emR'], 8),
+      how: 'Attack at full speed, then plant your inside foot with the back foot a little behind it and rise. Stop short — don\'t hop forward into the defender.' },
+
+    { id: 'hangstep', group: 'Luka moves', kind: 'steps', name: 'Hang dribble → step-back 3', target: 0.35,
+      steps: spots(['w3L', 't3', 'w3R'], 6),
+      how: 'Two dribbles in, hang the ball to freeze the defender, push back off your lead foot and land balanced for the 3.' },
+
+    { id: 'bigman', group: 'Finishing', kind: 'steps', name: 'Finish over the big (chair drill)', target: 0.60,
+      steps: [
+        { zone: 'paint', shots: 6, move: 'Floater from the middle of the lane' },
+        { zone: 'paint', shots: 6, move: 'Jump stop, pump fake, up-and-under' },
+        { zone: 'paint', shots: 6, move: 'Euro step around the chair' },
+        { zone: 'paint', shots: 6, move: 'Reverse layup, use the rim as a shield' },
+        { zone: 'paint', shots: 6, move: 'Inside-hand finish off the glass' }
+      ],
+      how: 'Put a chair or trash can in the paint as the big man. Attack from the wing and finish away from it.' },
+
+    { id: 'mikan', group: 'Finishing', kind: 'timed', name: 'Mikan drill — 60 s', seconds: 60, zone: 'paint', targetMakes: 20,
+      how: 'Right hand on the right side, left hand on the left. Keep the ball above your chin the whole time.' },
+
+    { id: 'beat3', group: 'Shooting', kind: 'timed', name: 'Beat the clock 3s — 60 s', seconds: 60, zone: 't3', targetMakes: 8,
+      how: 'Shoot, chase your rebound, dribble back beyond the line and shoot again. Tap the map to change the spot.' },
+
+    { id: 'ft', group: 'Shooting', kind: 'steps', name: 'Free throws × 20', target: 0.75,
+      steps: [{ zone: 'tm', shots: 20 }],
+      how: 'Same routine every shot. Best done tired, right after another drill.' }
+  ];
+  const BY_ID = {};
+  DRILLS.forEach(function (d) { BY_ID[d.id] = d; });
+
+  // Where are we in a "steps" drill, given the shots so far?
+  function progress(drill, shots) {
+    if (drill.kind !== 'steps') return null;
+    let used = 0;
+    for (let i = 0; i < drill.steps.length; i++) {
+      const n = drill.steps[i].shots;
+      if (shots.length < used + n) {
+        return { done: false, step: i, inStep: shots.length - used, of: n, total: drill.steps.length };
+      }
+      used += n;
+    }
+    return { done: true, step: drill.steps.length, inStep: 0, of: 0, total: drill.steps.length };
+  }
+
+  function bestStreak(shots) {
+    let best = 0, cur = 0;
+    shots.forEach(function (s) { cur = s.made ? cur + 1 : 0; if (cur > best) best = cur; });
+    return best;
+  }
+
+  function currentStreak(shots) {
+    let n = 0;
+    for (let i = shots.length - 1; i >= 0 && shots[i].made; i--) n++;
+    return n;
+  }
+
+  function grade(score) {
+    if (score === null || score === undefined) return '';
+    if (score >= 90) return 'Elite';
+    if (score >= 75) return 'Great';
+    if (score >= 60) return 'Solid';
+    if (score >= 40) return 'Building';
+    return 'Keep grinding';
+  }
+
+  // ---------- Score 0-100 ----------
+  function score(drill, shots, Court) {
+    const att = shots.length;
+    const made = shots.filter(function (s) { return s.made; }).length;
+    const pct = att ? made / att : 0;
+    let value = null;
+    if (!att) return { value: null, grade: '', made: 0, att: 0, pct: 0 };
+
+    if (drill.kind === 'steps') {
+      // 80 points for accuracy vs the drill target + 20 points for being steady across spots
+      const base = Math.min(1, pct / drill.target) * 80;
+      const per = [];
+      let used = 0;
+      drill.steps.forEach(function (st) {
+        const part = shots.slice(used, used + st.shots); used += st.shots;
+        if (part.length >= 3) per.push(part.filter(function (s) { return s.made; }).length / part.length);
+      });
+      const spread = per.length > 1 ? Math.max.apply(null, per) - Math.min.apply(null, per) : 0;
+      value = Math.round(base + 20 * (1 - Math.min(1, spread / 0.6)));
+    } else if (drill.kind === 'timed') {
+      // 90 points for makes vs target + 10 points for accuracy
+      value = Math.round(Math.min(1, made / drill.targetMakes) * 90 + 10 * pct);
+    } else {
+      // Free shooting: compare with the starter targets of the zones you shot from
+      let expected = 0;
+      shots.forEach(function (s) {
+        const z = Court.BY_ID[s.zone];
+        const t = Court.TARGETS[z ? z.type : 'mid'];
+        expected += (t.cold + t.hot) / 2;
+      });
+      expected /= att;
+      value = Math.round(Math.min(1, (pct / expected) / 1.15) * 100);
+    }
+    value = Math.max(0, Math.min(100, value));
+    return { value: value, grade: grade(value), made: made, att: att, pct: pct };
+  }
+
+  // ---------- Advice (plain rules, max 5 tips) ----------
+  const ZONE_TIPS = {
+    three: 'Most misses are short or long, not left or right, so use your legs and keep the same arc on every shot.',
+    mid: 'Stop on balance before you rise and go straight up — no drifting.',
+    paint: 'Finish with the hand away from the defender and use the glass.'
+  };
+
+  function advice(drill, shots, Court) {
+    const tips = [];
+    const att = shots.length;
+    if (att < 10) {
+      tips.push('Take at least 10 shots so the feedback means something.');
+      return tips;
+    }
+    const sc = score(drill, shots, Court);
+    const st = Court.zoneStats(shots);
+    const zones = Court.ZONES.filter(function (z) { return st[z.id].att >= 5; })
+      .map(function (z) { return { z: z, s: st[z.id], p: st[z.id].made / st[z.id].att, status: Court.zoneStatus(z.id, st[z.id]) }; });
+
+    const cold = zones.filter(function (x) { return x.status === 'cold'; }).sort(function (a, b) { return a.p - b.p; })[0];
+    const hot = zones.filter(function (x) { return x.status === 'hot'; }).sort(function (a, b) { return b.p - a.p; })[0];
+    if (cold) tips.push('Cold from ' + cold.z.name + ' (' + cold.s.made + '/' + cold.s.att + '). ' + ZONE_TIPS[cold.z.type] + ' Start your next session with 2 extra rounds there.');
+    if (hot) tips.push('Hot from ' + hot.z.name + ' (' + hot.s.made + '/' + hot.s.att + ') — that\'s your go-to spot. Look for it in games.');
+
+    if (att >= 20) {
+      const half = Math.floor(att / 2);
+      const p1 = shots.slice(0, half).filter(function (s) { return s.made; }).length / half;
+      const p2 = shots.slice(half).filter(function (s) { return s.made; }).length / (att - half);
+      if (p1 - p2 >= 0.15) tips.push('You dropped from ' + Math.round(p1 * 100) + '% to ' + Math.round(p2 * 100) + '% in the second half — that\'s usually tired legs. Keep the same leg bend when you get tired, and add some conditioning.');
+      else if (p2 - p1 >= 0.15) tips.push('You warmed up as you went (' + Math.round(p1 * 100) + '% → ' + Math.round(p2 * 100) + '%). Add 5 minutes of close-range form shooting before you start.');
+    }
+
+    const streak = bestStreak(shots);
+    if (streak >= 5) tips.push('Best streak: ' + streak + ' in a row. Remember how that rhythm felt.');
+
+    if (sc.value !== null && sc.value >= 85) tips.push('Too easy? Level up: go full game speed, add a dribble move before the shot, or move back a step.');
+    else if (sc.value !== null && sc.value < 50) tips.push('Reset: make 5 form shots close to the rim, then work back out. ' + (drill.how || ''));
+
+    return tips.slice(0, 5);
+  }
+
+  const api = {
+    DRILLS: DRILLS, BY_ID: BY_ID, progress: progress, bestStreak: bestStreak,
+    currentStreak: currentStreak, score: score, advice: advice, grade: grade
+  };
+  root.Drills = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* =====================================================================
+ * PART 4 — THE APP  (screens, camera/video, buttons, voice, saving)
+ * ---------------------------------------------------------------------
+ *  1. Saving        : sessions + settings live in the phone's browser storage
+ *  2. State         : one object "S" holds everything happening right now
+ *  3. Voice         : English / Español announcements
+ *  4. Screens       : Train, Session, Summary, History, Setup
+ *  5. Session       : open camera or video, run the tracker on every frame
+ *  6. Rim setup     : tap near the rim -> zoomed view -> tap left & right edges
+ *  7. Drawing       : rim marker, ball, trail, MAKE/MISS flash on top of the video
+ *  8. Shots         : auto (camera) and manual buttons, drill progress, timer
+ *  9. Summary/History/CSV export
+ * ===================================================================== */
+(function () {
+  'use strict';
+  const Core = window.ShotTrackerCore, Court = window.Court, Drills = window.Drills;
+  const $ = function (id) { return document.getElementById(id); };
+
+  // ---------------------------------------------------------------
+  // 1. SAVING (localStorage = small storage inside Safari, per device)
+  // ---------------------------------------------------------------
+  const KEYS = { sessions: 'shottracker.sessions.v1', settings: 'shottracker.settings.v1', rim: 'shottracker.rim.v1' };
+  function load(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { toast('Could not save on this device'); return false; }
+  }
+
+  const settings = Object.assign(
+    { voice: 'en', sens: 45, color: 'orange', net: true, debug: false, sampledHue: 22, sampledSat: 0.6 },
+    load(KEYS.settings, {})
+  );
+  function saveSettings() { save(KEYS.settings, settings); }
+
+  let sessions = load(KEYS.sessions, []);
+  function saveSession(sess) {
+    const i = sessions.findIndex(function (s) { return s.id === sess.id; });
+    if (i >= 0) sessions[i] = sess; else sessions.push(sess);
+    save(KEYS.sessions, sessions);
+  }
+
+  // ---------------------------------------------------------------
+  // 2. STATE
+  // ---------------------------------------------------------------
+  const S = {
+    drill: Drills.BY_ID.free, zone: 't3', source: null, stream: null, objectUrl: null,
+    session: null, t0: 0, running: false, paused: false,
+    rim: null, calib: 0, calibPts: [], zoomBox: null, sampling: false,
+    res: null, trail: [], flash: null, inAir: false,
+    timed: null, countdown: null,
+    fpsT: 0, fpsN: 0, fps: 0, lastStepAnnounced: 0,
+    summary: null, summaryFrom: 'train'
+  };
+
+  const video = $('video'), overlay = $('overlay'), octx = overlay.getContext('2d');
+  const tracker = new Core.ShotTracker({
+    motionThreshold: settings.sens, colorMode: settings.color, netAssist: settings.net,
+    sampledHue: settings.sampledHue, sampledSat: settings.sampledSat
+  });
+  const courtSession = new Court.CourtMap($('court-session'), { pickable: true });
+  const courtSummary = new Court.CourtMap($('court-summary'));
+  const courtHistory = new Court.CourtMap($('court-history'));
+
+  // Small helpers for messages
+  function toast(msg, ms) {
+    const el = $('toast');
+    el.textContent = msg; el.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { el.hidden = true; }, ms || 2200);
+  }
+  function banner(msg) { const el = $('banner'); el.textContent = msg || ''; el.hidden = !msg; }
+  function hint(msg) { const el = $('hint'); el.textContent = msg || ''; el.hidden = !msg; }
+  function fmtTime(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+
+  // ---------------------------------------------------------------
+  // 3. VOICE
+  // ---------------------------------------------------------------
+  const SAY = {
+    en: { make: 'Make', miss: 'Miss', of: function (m, a) { return m + ' of ' + a; },
+          streak: function (n) { return n + ' in a row!'; }, fire: 'You are on fire!',
+          next: function (z) { return 'Next: ' + z; }, go: 'Go!', time: 'Time!',
+          left: function (s) { return s + ' seconds left'; }, done: 'Drill complete' },
+    es: { make: 'Adentro', miss: 'Fallo', of: function (m, a) { return m + ' de ' + a; },
+          streak: function (n) { return '¡' + n + ' seguidas!'; }, fire: '¡Estás encendido!',
+          next: function (z) { return 'Siguiente: ' + z; }, go: '¡Ya!', time: '¡Tiempo!',
+          left: function (s) { return 'Quedan ' + s + ' segundos'; }, done: 'Ejercicio terminado' }
+  };
+  function L() { return SAY[settings.voice] || SAY.en; }
+  function say(text) {
+    if (settings.voice === 'off' || !text || !('speechSynthesis' in window)) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = settings.voice === 'es' ? 'es-MX' : 'en-US';
+      u.rate = 1.05;
+      if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* voice is optional */ }
+  }
+  // iPhone only allows speech after a button tap, so we "unlock" it on Start
+  function unlockVoice() {
+    if (!('speechSynthesis' in window)) return;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) { /* ignore */ }
+  }
+  function zoneSpoken(id) { const z = Court.BY_ID[id]; return settings.voice === 'es' ? z.es : z.name; }
+  function stepSpoken(step) { return step.move ? step.move : zoneSpoken(step.zone); }
+
+  // ---------------------------------------------------------------
+  // 4. SCREENS
+  // ---------------------------------------------------------------
+  const VIEWS = ['home', 'session', 'summary', 'history', 'guide'];
+  function showView(name) {
+    if (name !== 'session' && S.running) stopSource();
+    VIEWS.forEach(function (v) { $('view-' + v).hidden = v !== name; });
+    const tabFor = { home: 'home', session: 'home', summary: S.summaryFrom === 'history' ? 'history' : 'home', history: 'history', guide: 'guide' };
+    document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('active', b.dataset.view === tabFor[name]); });
+    document.body.classList.toggle('in-session', name === 'session');
+    if (name === 'history') renderHistory();
+    window.scrollTo(0, 0);
+  }
+
+  document.querySelectorAll('.tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (S.session && S.running) {
+        if (!window.confirm('End the current session?')) return;
+        endSession();
+      }
+      showView(b.dataset.view);
+    });
+  });
+
+  // Drill picker (grouped)
+  function drillSubtitle(d) {
+    if (d.kind === 'free') return 'Any spot · you choose the zone';
+    if (d.kind === 'timed') return d.seconds + ' s · target ' + d.targetMakes + ' makes';
+    const n = d.steps.reduce(function (a, s) { return a + s.shots; }, 0);
+    return d.steps.length + (d.steps[0].move ? ' moves' : (d.steps.length === 1 ? ' spot' : ' spots')) +
+      ' · ' + n + ' shots · target ' + Math.round(d.target * 100) + '%';
+  }
+  function renderDrills() {
+    const list = $('drill-list');
+    list.innerHTML = '';
+    const groups = [];
+    Drills.DRILLS.forEach(function (d) { if (groups.indexOf(d.group) < 0) groups.push(d.group); });
+    groups.forEach(function (g) {
+      const h = document.createElement('div');
+      h.className = 'drill-group'; h.textContent = g; h.style.gridColumn = '1 / -1';
+      list.appendChild(h);
+      Drills.DRILLS.filter(function (d) { return d.group === g; }).forEach(function (d) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'drill' + (d === S.drill ? ' selected' : '');
+        const t = document.createElement('b'); t.textContent = d.name;
+        const sub = document.createElement('span'); sub.textContent = drillSubtitle(d);
+        b.appendChild(t); b.appendChild(sub);
+        b.addEventListener('click', function () { S.drill = d; renderDrills(); });
+        list.appendChild(b);
+      });
+    });
+    $('drill-how').textContent = S.drill.how;
+  }
+
+  // ---------------------------------------------------------------
+  // 5. SESSION: open camera or video and run the tracker every frame
+  // ---------------------------------------------------------------
+  function cameraError(err) {
+    const n = err && err.name;
+    if (n === 'NotAllowedError') return 'Camera permission is blocked. In Safari tap “aA” → Website Settings → Camera → Allow, then reload the page.';
+    if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No usable camera was found on this device.';
+    if (n === 'NotReadableError') return 'The camera is busy in another app. Close it and try again.';
+    return (err && err.message) ? err.message : 'Could not start the video.';
+  }
+
+  function waitForSize() {
+    return new Promise(function (resolve, reject) {
+      if (video.videoWidth) { resolve(); return; }
+      const timer = setTimeout(function () { reject(new Error('The video did not start. Try another file or reload the page.')); }, 15000);
+      function done() { clearTimeout(timer); video.removeEventListener('loadedmetadata', done); resolve(); }
+      video.addEventListener('loadedmetadata', done);
+    });
+  }
+
+  async function startSession(kind, file) {
+    banner('');
+    const d = S.drill;
+    S.session = {
+      id: Date.now().toString(36), drillId: d.id, drillName: d.name, source: kind,
+      startedAt: new Date().toISOString(), endedAt: null, shots: []
+    };
+    S.source = kind;
+    S.t0 = performance.now();
+    S.timed = null; S.countdown = null; S.trail = []; S.flash = null; S.res = null;
+    S.paused = false; S.inAir = false; S.lastStepAnnounced = 0; S.calib = 0; S.sampling = false;
+    if (d.kind === 'timed') S.zone = d.zone;
+    showView('session');
+    unlockVoice();
+    setupSessionUi();
+    try {
+      if (kind === 'camera') {
+        if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('The camera only works when the app is opened from its https link (for example your GitHub Pages address).');
+        }
+        S.stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } }
+        });
+        video.srcObject = S.stream;
+      } else {
+        S.objectUrl = URL.createObjectURL(file);
+        video.srcObject = null;
+        video.src = S.objectUrl;
+      }
+      video.muted = true;
+      await video.play().catch(function () { /* the Play button can start it */ });
+      await waitForSize();
+      if (kind === 'video') video.playbackRate = parseFloat($('set-speed').value) || 1;
+    } catch (err) {
+      stopSource();
+      S.session = null;
+      showView('home');
+      banner(cameraError(err));
+      return;
+    }
+    S.running = true;
+    requestWakeLock();
+    loadSavedRim();
+    updateHud();
+    drawCourtSession();
+    updatePlayBtn();
+    schedule();
+  }
+
+  function setupSessionUi() {
+    const d = S.drill;
+    $('btn-start-timed').hidden = d.kind !== 'timed';
+    $('btn-start-timed').textContent = 'Start ' + (d.seconds || 60) + ' s';
+    $('btn-play').hidden = S.source !== 'video';
+    $('speed-wrap').hidden = S.source !== 'video';
+    $('adjust').hidden = true;
+    $('maskview').hidden = !settings.debug;
+    $('btn-pause').textContent = 'Pause tracking';
+    S.rim = null; tracker.roi = null;
+    hint('');
+    updateHud();
+  }
+
+  function stopSource() {
+    S.running = false;
+    if (S.stream) { S.stream.getTracks().forEach(function (t) { t.stop(); }); S.stream = null; }
+    try { video.pause(); } catch (e) { /* ignore */ }
+    video.srcObject = null;
+    if (S.objectUrl) {
+      video.removeAttribute('src');
+      try { video.load(); } catch (e) { /* ignore */ }
+      URL.revokeObjectURL(S.objectUrl);
+      S.objectUrl = null;
+    }
+    releaseWakeLock();
+    S.calib = 0; S.sampling = false; S.zoomBox = null; S.res = null; S.trail = [];
+    S.timed = null; S.countdown = null; S.inAir = false;
+    hint('');
+  }
+
+  function schedule() {
+    if (!S.running) return;
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onFrame);
+    else window.requestAnimationFrame(function (now) { onFrame(now, null); });
+  }
+
+  // Runs once per video frame
+  function onFrame(now, meta) {
+    if (!S.running) return;
+    try {
+      const vw = video.videoWidth, vh = video.videoHeight;
+      const t = S.source === 'video'
+        ? (meta && typeof meta.mediaTime === 'number' ? meta.mediaTime : video.currentTime)
+        : now / 1000;
+      if (S.rim && !S.paused && !S.calib && !S.sampling && vw && video.readyState >= 2) {
+        const res = tracker.process(video, vw, vh, t);
+        S.res = res;
+        if (res && res.ball) {
+          S.trail.push({ u: res.ball.u, v: res.ball.v, t: now });
+          if (S.trail.length > 24) S.trail.shift();
+        }
+        if (res && res.event) onTrackerEvent(res.event);
+        if (settings.debug && res) drawMask(res);
+      }
+      countFps(now);
+      tickTimed(now);
+      drawOverlay(now);
+      updateClock(now);
+    } catch (err) {
+      console.error(err);
+      banner('Tracking error: ' + err.message);
+    }
+    schedule();
+  }
+
+  function countFps(now) {
+    S.fpsN++;
+    if (now - S.fpsT >= 1000) { S.fps = Math.round(S.fpsN * 1000 / (now - S.fpsT)); S.fpsN = 0; S.fpsT = now; }
+  }
+
+  function elapsed() {
+    return S.source === 'video' ? video.currentTime : (performance.now() - S.t0) / 1000;
+  }
+
+  // Video-file controls
+  function updatePlayBtn() { $('btn-play').textContent = video.paused ? 'Play video' : 'Pause video'; }
+  $('btn-play').addEventListener('click', function () {
+    if (video.paused) video.play().catch(function () {}); else video.pause();
+  });
+  video.addEventListener('play', updatePlayBtn);
+  video.addEventListener('pause', function () { updatePlayBtn(); drawOverlay(performance.now()); });
+  video.addEventListener('seeked', function () { tracker.judge.reset(); });
+  video.addEventListener('ended', function () {
+    if (S.source !== 'video' || !S.running) return;
+    const ev = tracker.flush(video.currentTime);
+    if (ev && ev.type !== 'attempt') onTrackerEvent(ev);
+    toast('Video finished — tap End session to see your summary', 4000);
+  });
+  // If the picture changes size (phone rotated), the rim position is no longer valid
+  video.addEventListener('resize', function () {
+    if (!S.running || !S.rim) return;
+    const saved = load(KEYS.rim, null);
+    if (saved && (saved.vw !== video.videoWidth || saved.vh !== video.videoHeight)) {
+      S.rim = null; tracker.roi = null;
+      hint('The picture changed size (phone rotated?) — tap Set rim again');
+      updateStatus();
+    }
+  });
+
+  $('btn-pause').addEventListener('click', function () {
+    S.paused = !S.paused;
+    $('btn-pause').textContent = S.paused ? 'Resume tracking' : 'Pause tracking';
+    if (!S.paused) { tracker.finder.reset(); tracker.judge.reset(); }
+    S.res = null; S.inAir = false;
+    updateStatus();
+  });
+
+  // Keep the screen awake during a session
+  let wakeLock = null;
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', function () { wakeLock = null; });
+      }
+    } catch (e) { wakeLock = null; }
+  }
+  function releaseWakeLock() { if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; } }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && S.running) requestWakeLock();
+  });
+
+  // ---------------------------------------------------------------
+  // 6. RIM SETUP
+  // ---------------------------------------------------------------
+  const ZOOM = 5;
+
+  // Where the video picture sits inside its box (it is letter-boxed to keep its shape)
+  function contentRect() {
+    const vw = video.videoWidth, vh = video.videoHeight, ew = video.clientWidth, eh = video.clientHeight;
+    if (!vw || !vh || !ew || !eh) return null;
+    const s = Math.min(ew / vw, eh / vh);
+    return { x: (ew - vw * s) / 2, y: (eh - vh * s) / 2, s: s, vw: vw, vh: vh };
+  }
+  function v2s(x, y, r) { return { x: r.x + x * r.s, y: r.y + y * r.s }; }
+  function s2v(px, py, r) { return { x: (px - r.x) / r.s, y: (py - r.y) / r.s }; }
+  function zoomS2v(px, py, r) {
+    const z = S.zoomBox;
+    return { x: z.x + (px - r.x) * z.w / (r.vw * r.s), y: z.y + (py - r.y) * z.h / (r.vh * r.s) };
+  }
+  function zoomV2s(p, r) {
+    const z = S.zoomBox;
+    return { x: r.x + (p.x - z.x) * (r.vw * r.s) / z.w, y: r.y + (p.y - z.y) * (r.vh * r.s) / z.h };
+  }
+  function makeZoomBox(cx, cy) {
+    const vw = video.videoWidth, vh = video.videoHeight, w = vw / ZOOM, h = vh / ZOOM;
+    return { x: Math.min(Math.max(0, cx - w / 2), vw - w), y: Math.min(Math.max(0, cy - h / 2), vh - h), w: w, h: h };
+  }
+
+  $('btn-rim').addEventListener('click', function () {
+    if (!video.videoWidth) return;
+    if (S.source === 'video' && !video.paused) video.pause();
+    S.calib = 1; S.calibPts = []; S.zoomBox = null; S.sampling = false;
+    $('adjust').hidden = true;
+    hint('Tap on the rim');
+    drawOverlay(performance.now()); updateStatus();
+  });
+
+  overlay.addEventListener('pointerdown', function (e) {
+    const rect = overlay.getBoundingClientRect();
+    const px = e.clientX - rect.left, py = e.clientY - rect.top;
+    const r = contentRect();
+    if (!r) return;
+    if (S.sampling) { sampleColor(s2v(px, py, r)); return; }
+    if (!S.calib) return;
+    if (S.calib === 1) {
+      const p = s2v(px, py, r);
+      S.zoomBox = makeZoomBox(p.x, p.y);
+      S.calib = 2;
+      hint('Zoomed in. Tap the LEFT edge of the rim');
+    } else if (S.calib === 2) {
+      S.calibPts = [zoomS2v(px, py, r)];
+      S.calib = 3;
+      hint('Now tap the RIGHT edge of the rim');
+    } else if (S.calib === 3) {
+      const a = S.calibPts[0], b = zoomS2v(px, py, r);
+      const w = Math.hypot(b.x - a.x, b.y - a.y);
+      if (w < 6) {
+        S.calib = 2; S.calibPts = [];
+        hint('Those taps were too close. Tap the LEFT edge of the rim again');
+      } else {
+        setRim({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: w });
+        S.calib = 0; S.zoomBox = null;
+        hint('');
+        $('adjust').hidden = false;
+        toast('Rim set! Line it up with the arrows, then tap Done', 3000);
+      }
+    }
+    drawOverlay(performance.now()); updateStatus();
+  });
+
+  function setRim(rim) {
+    S.rim = rim; tracker.setRim(rim); S.trail = []; S.inAir = false; S.res = null;
+    save(KEYS.rim, { rim: rim, vw: video.videoWidth, vh: video.videoHeight, source: S.source });
+  }
+
+  function loadSavedRim() {
+    const saved = load(KEYS.rim, null);
+    if (saved && saved.rim && saved.vw === video.videoWidth && saved.vh === video.videoHeight && saved.source === S.source) {
+      S.rim = saved.rim; tracker.setRim(saved.rim);
+      $('adjust').hidden = false;
+      toast('Using your last rim position — check that it lines up', 3500);
+    } else {
+      S.rim = null; tracker.roi = null;
+      hint('Tap “Set rim” to start');
+    }
+    updateStatus();
+  }
+
+  document.querySelectorAll('[data-adj]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const a = b.dataset.adj;
+      if (a === 'done') {
+        $('adjust').hidden = true;
+        if (S.source === 'video' && video.paused) video.play().catch(function () {});
+        return;
+      }
+      if (!S.rim) return;
+      const r = Object.assign({}, S.rim), step = Math.max(1, r.w * 0.04);
+      if (a === 'left') r.x -= step;
+      if (a === 'right') r.x += step;
+      if (a === 'up') r.y -= step;
+      if (a === 'down') r.y += step;
+      if (a === 'smaller') r.w = Math.max(6, r.w * 0.95);
+      if (a === 'bigger') r.w = r.w * 1.05;
+      setRim(r);
+      drawOverlay(performance.now());
+    });
+  });
+
+  // Ball color: tap the ball to teach the app its color
+  function rgbToHsv(r, g, b) {
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), c = max - min;
+    let h = 0;
+    if (c) {
+      if (max === r) h = 60 * (((g - b) / c) % 6);
+      else if (max === g) h = 60 * ((b - r) / c + 2);
+      else h = 60 * ((r - g) / c + 4);
+      if (h < 0) h += 360;
+    }
+    return { h: h, s: max ? c / max : 0, v: max / 255 };
+  }
+  function sampleColor(p) {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const sx = Math.min(Math.max(0, p.x - 4), vw - 9), sy = Math.min(Math.max(0, p.y - 4), vh - 9);
+    const c = document.createElement('canvas'); c.width = 9; c.height = 9;
+    const cx = c.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(video, sx, sy, 9, 9, 0, 0, 9, 9);
+    const d = cx.getImageData(0, 0, 9, 9).data;
+    let R = 0, G = 0, B = 0;
+    for (let i = 0; i < d.length; i += 4) { R += d[i]; G += d[i + 1]; B += d[i + 2]; }
+    const n = d.length / 4;
+    const hsv = rgbToHsv(R / n, G / n, B / n);
+    if (hsv.s < 0.12) { toast('That spot has almost no color — tap the middle of the ball'); return; }
+    settings.sampledHue = Math.round(hsv.h);
+    settings.sampledSat = Math.round(hsv.s * 100) / 100;
+    settings.color = 'sampled';
+    saveSettings();
+    tracker.set({ colorMode: 'sampled', sampledHue: settings.sampledHue, sampledSat: settings.sampledSat });
+    tracker.finder.reset();
+    $('set-color').value = 'sampled';
+    S.sampling = false;
+    hint('');
+    toast('Ball color saved');
+  }
+
+  // ---------------------------------------------------------------
+  // 7. DRAWING on top of the video
+  // ---------------------------------------------------------------
+  function drawOverlay(now) {
+    const dpr = window.devicePixelRatio || 1;
+    const ew = overlay.clientWidth, eh = overlay.clientHeight;
+    const W = Math.round(ew * dpr), H = Math.round(eh * dpr);
+    if (overlay.width !== W || overlay.height !== H) { overlay.width = W; overlay.height = H; }
+    const ctx = octx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, ew, eh);
+    const r = contentRect();
+    if (!r) return;
+
+    // Zoomed view while setting the rim
+    if (S.calib >= 2 && S.zoomBox) {
+      const z = S.zoomBox;
+      ctx.drawImage(video, z.x, z.y, z.w, z.h, r.x, r.y, r.vw * r.s, r.vh * r.s);
+      if (S.calib === 3 && S.calibPts[0]) {
+        const p = zoomV2s(S.calibPts[0], r);
+        ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(p.x - 12, p.y); ctx.lineTo(p.x + 12, p.y); ctx.moveTo(p.x, p.y - 12); ctx.lineTo(p.x, p.y + 12); ctx.stroke();
+      }
+      return;
+    }
+
+    if (S.rim) {
+      const rim = S.rim, sw = rim.w * r.s, c = v2s(rim.x, rim.y, r);
+      ctx.lineWidth = 3; ctx.strokeStyle = '#ff7a1a';
+      ctx.beginPath(); ctx.ellipse(c.x, c.y, sw / 2, Math.max(3, sw * 0.12), 0, 0, Math.PI * 2); ctx.stroke();
+
+      if (settings.debug) {
+        const o = tracker.o;
+        const tl = v2s(rim.x - o.roiLeft * rim.w, rim.y - o.roiUp * rim.w, r);
+        const boxW = (o.roiLeft + o.roiRight) * sw, boxH = (o.roiUp + o.roiDown) * sw;
+        ctx.setLineDash([6, 5]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.strokeRect(tl.x, tl.y, boxW, boxH);
+        const ay = c.y + o.aboveV * sw;
+        ctx.beginPath(); ctx.moveTo(tl.x, ay); ctx.lineTo(tl.x + boxW, ay); ctx.stroke();
+        ctx.strokeStyle = 'rgba(46,204,113,0.7)';
+        ctx.strokeRect(c.x - 0.42 * sw, c.y + 0.15 * sw, 0.84 * sw, 0.95 * sw);
+        ctx.setLineDash([]);
+      }
+
+      // Ball trail (fades out)
+      S.trail = S.trail.filter(function (p) { return now - p.t < 1500; });
+      S.trail.forEach(function (p, i) {
+        const q = v2s(rim.x + p.u * rim.w, rim.y + p.v * rim.w, r);
+        ctx.fillStyle = 'rgba(255,200,80,' + (0.15 + 0.6 * i / S.trail.length).toFixed(2) + ')';
+        ctx.beginPath(); ctx.arc(q.x, q.y, 3, 0, Math.PI * 2); ctx.fill();
+      });
+      // The ball right now
+      const b = S.res && S.res.ball;
+      if (b && !S.paused) {
+        const q = v2s(rim.x + b.u * rim.w, rim.y + b.v * rim.w, r);
+        ctx.lineWidth = 3; ctx.strokeStyle = '#2ecc71';
+        ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(6, b.r * rim.w * r.s), 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (S.flash && now < S.flash.until) {
+      ctx.font = '800 ' + Math.round(Math.min(ew, eh) * 0.16) + 'px -apple-system, system-ui, sans-serif';
+      ctx.fillStyle = S.flash.made ? 'rgba(46,204,113,0.95)' : 'rgba(255,77,79,0.95)';
+      ctx.fillText(S.flash.made ? 'MAKE' : 'MISS', ew / 2, eh * 0.8);
+    }
+    if (S.countdown) {
+      const n = 3 - Math.floor((now - S.countdown.start) / 1000);
+      if (n > 0) {
+        ctx.font = '800 ' + Math.round(Math.min(ew, eh) * 0.4) + 'px -apple-system, system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(255,122,26,0.95)';
+        ctx.fillText(String(n), ew / 2, eh / 2);
+      }
+    }
+  }
+
+  // Debug: what the tracker sees (orange = ball-colored & moving, gray = moving)
+  const maskCanvas = $('maskview'), mctx = maskCanvas.getContext('2d');
+  let maskImg = null;
+  function drawMask(res) {
+    const f = tracker.finder;
+    if (!f.raw || !res.w) return;
+    const W = res.w, H = res.h;
+    if (maskCanvas.width !== W || maskCanvas.height !== H) { maskCanvas.width = W; maskCanvas.height = H; maskImg = null; }
+    if (!maskImg) maskImg = mctx.createImageData(W, H);
+    const d = maskImg.data, raw = f.raw, fg = f.fg;
+    for (let i = 0, p = 0; i < W * H; i++, p += 4) {
+      if (raw[i]) { d[p] = 255; d[p + 1] = 150; d[p + 2] = 40; }
+      else if (fg[i]) { d[p] = 70; d[p + 1] = 70; d[p + 2] = 70; }
+      else { d[p] = 0; d[p + 1] = 0; d[p + 2] = 0; }
+      d[p + 3] = 255;
+    }
+    mctx.putImageData(maskImg, 0, 0);
+    const o = tracker.o, R = o.roiRimPx;
+    mctx.strokeStyle = '#ffffff'; mctx.lineWidth = 2;
+    mctx.beginPath(); mctx.moveTo(o.roiLeft * R - R / 2, o.roiUp * R); mctx.lineTo(o.roiLeft * R + R / 2, o.roiUp * R); mctx.stroke();
+    if (res.ball) {
+      mctx.strokeStyle = '#2ecc71';
+      mctx.beginPath(); mctx.arc(res.ball.x, res.ball.y, Math.max(3, res.ball.r * R), 0, Math.PI * 2); mctx.stroke();
+    }
+  }
+
+  // ---------------------------------------------------------------
+  // 8. SHOTS, DRILL PROGRESS, TIMER
+  // ---------------------------------------------------------------
+  function currentZone() {
+    const d = S.drill;
+    if (d.kind === 'steps' && S.session) {
+      const p = Drills.progress(d, S.session.shots);
+      return d.steps[Math.min(p.step, d.steps.length - 1)].zone;
+    }
+    if (d.kind === 'steps') return d.steps[0].zone;
+    return S.zone;
+  }
+
+  function onTrackerEvent(ev) {
+    if (ev.type === 'attempt') { S.inAir = true; return; }
+    S.inAir = false;
+    addShot(ev.type === 'make', true);
+  }
+
+  function addShot(made, auto) {
+    const sess = S.session;
+    if (!sess || sess.endedAt) return;
+    const d = S.drill;
+    if (d.kind === 'timed') {
+      if (!S.timed) { if (!auto) toast('Press “Start ' + d.seconds + ' s” first'); return; }
+      if (performance.now() > S.timed.start + S.timed.seconds * 1000 + 1500) return;   // 1.5 s for the last shot in the air
+    }
+    if (d.kind === 'steps' && Drills.progress(d, sess.shots).done) return;
+    sess.shots.push({ t: Math.round(elapsed() * 100) / 100, zone: currentZone(), made: !!made, auto: !!auto });
+    saveSession(sess);
+    S.flash = { made: !!made, until: performance.now() + 900 };
+    announceShot();
+    afterShotsChanged();
+  }
+
+  function announceShot() {
+    const sh = S.session.shots, last = sh[sh.length - 1];
+    const made = sh.filter(function (s) { return s.made; }).length, att = sh.length;
+    const streak = Drills.currentStreak(sh);
+    let text = last.made ? L().make : L().miss;
+    if (last.made && streak === 5) text = L().fire;
+    else if (last.made && streak >= 3) text = L().streak(streak);
+    if (att % 5 === 0) text += '. ' + L().of(made, att);
+    say(text);
+  }
+
+  function afterShotsChanged() {
+    updateHud();
+    drawCourtSession();
+    drawOverlay(performance.now());
+    const d = S.drill, sess = S.session;
+    if (d.kind !== 'steps' || !sess) return;
+    const p = Drills.progress(d, sess.shots);
+    if (p.done) {
+      say(L().done);
+      setTimeout(function () { if (S.session === sess) endSession(); }, 1500);
+      return;
+    }
+    if (p.inStep === 0 && p.step > S.lastStepAnnounced) {
+      S.lastStepAnnounced = p.step;
+      const step = d.steps[p.step];
+      setTimeout(function () { say(L().next(stepSpoken(step))); }, 900);
+      toast('Next: ' + (step.move || Court.BY_ID[step.zone].name), 2500);
+    }
+  }
+
+  $('btn-make').addEventListener('click', function () { addShot(true, false); });
+  $('btn-miss').addEventListener('click', function () { addShot(false, false); });
+  $('btn-flip').addEventListener('click', function () {
+    const sess = S.session;
+    if (!sess || !sess.shots.length) return;
+    const last = sess.shots[sess.shots.length - 1];
+    last.made = !last.made; last.fixed = true;
+    saveSession(sess);
+    toast('Last shot changed to ' + (last.made ? 'MAKE' : 'MISS'));
+    afterShotsChanged();
+  });
+  $('btn-undo').addEventListener('click', function () {
+    const sess = S.session;
+    if (!sess || !sess.shots.length) return;
+    sess.shots.pop();
+    if (S.drill.kind === 'steps') S.lastStepAnnounced = Drills.progress(S.drill, sess.shots).step;
+    saveSession(sess);
+    toast('Last shot removed');
+    afterShotsChanged();
+  });
+
+  // Timed drills: 3-2-1 countdown, 10-second warning, buzzer
+  $('btn-start-timed').addEventListener('click', function () {
+    if (!S.rim) { toast('Set the rim first'); return; }
+    if (S.timed || S.countdown) return;
+    const d = S.drill;
+    $('btn-start-timed').hidden = true;
+    S.countdown = { start: performance.now() };
+    say('3');
+    setTimeout(function () { say('2'); }, 1000);
+    setTimeout(function () { say('1'); }, 2000);
+    setTimeout(function () {
+      S.countdown = null;
+      S.timed = { start: performance.now(), seconds: d.seconds, warned: false, ended: false };
+      S.t0 = performance.now();
+      say(L().go);
+    }, 3000);
+  });
+  function tickTimed(now) {
+    const T = S.timed;
+    if (!T || T.ended) return;
+    const left = T.seconds - (now - T.start) / 1000;
+    if (!T.warned && left <= 10) { T.warned = true; say(L().left(10)); }
+    if (left <= 0) {
+      T.ended = true;
+      say(L().time);
+      const sess = S.session;
+      setTimeout(function () { if (S.session === sess) endSession(); }, 1800);
+    }
+  }
+
+  // HUD (the numbers on the side)
+  function updateHud() {
+    const sh = S.session ? S.session.shots : [];
+    const made = sh.filter(function (s) { return s.made; }).length, att = sh.length;
+    $('hud-made').textContent = made;
+    $('hud-att').textContent = att;
+    $('hud-pct').textContent = att ? Math.round(100 * made / att) + '%' : '0%';
+    const st = Drills.currentStreak(sh);
+    $('hud-streak').textContent = st >= 2 ? '🔥 ' + st + ' in a row' : '';
+    const d = S.drill;
+    let step = 'Free shooting';
+    if (d.kind === 'steps') {
+      const p = Drills.progress(d, sh);
+      if (p.done) step = 'Drill complete!';
+      else {
+        const s = d.steps[p.step];
+        step = (s.move ? 'Move ' : 'Spot ') + (p.step + 1) + '/' + p.total + ' · ' +
+          (s.move || Court.BY_ID[s.zone].name) + ' · shot ' + (p.inStep + 1) + '/' + p.of;
+      }
+    } else if (d.kind === 'timed') step = d.name + ' · ' + Court.BY_ID[S.zone].name;
+    $('hud-step').textContent = step;
+    updateStatus();
+  }
+  function updateStatus() {
+    const el = $('hud-status');
+    let txt, live = false;
+    if (S.calib) txt = 'Setting the rim…';
+    else if (S.sampling) txt = 'Tap the ball…';
+    else if (!S.rim) txt = 'Set the rim to start tracking';
+    else if (S.paused) txt = 'Tracking paused';
+    else if (S.drill.kind === 'timed' && !S.timed) txt = S.countdown ? 'Get ready…' : 'Press Start when you are ready';
+    else if (S.inAir) { txt = 'Shot in the air…'; live = true; }
+    else { txt = 'Watching the rim' + (S.fps ? ' · ' + S.fps + ' fps' : ''); live = true; }
+    if (el.textContent !== txt) el.textContent = txt;
+    el.classList.toggle('live', live);
+  }
+  function updateClock(now) {
+    const secs = S.timed ? Math.max(0, S.timed.seconds - (now - S.timed.start) / 1000) : elapsed();
+    const txt = fmtTime(S.timed ? Math.ceil(secs) : secs);
+    const el = $('hud-clock');
+    if (el.textContent !== txt) el.textContent = txt;
+    updateStatus();
+  }
+
+  // Court map inside the session (tap = choose your spot)
+  function updateZoneLabel() {
+    const z = Court.BY_ID[currentZone()];
+    $('zone-label').textContent = 'Shooting from: ' + z.name + (S.drill.kind === 'steps' ? '' : ' (tap the map to change)');
+  }
+  function drawCourtSession() {
+    courtSession.selected = currentZone();
+    courtSession.setShots(S.session ? S.session.shots : []);
+    courtSession.draw();
+    updateZoneLabel();
+  }
+  courtSession.onPick = function (z) {
+    if (S.drill.kind === 'steps') {
+      toast('This drill picks the spot for you');
+      courtSession.selected = currentZone(); courtSession.draw();
+      return;
+    }
+    S.zone = z;
+    updateZoneLabel(); updateHud();
+  };
+
+  // End of a session
+  function endSession() {
+    const sess = S.session;
+    if (!sess) return;
+    if (S.running && S.source === 'video') {
+      const ev = tracker.flush(video.currentTime);
+      if (ev && ev.type !== 'attempt') addShot(ev.type === 'make', true);
+    }
+    S.session = null;
+    sess.endedAt = new Date().toISOString();
+    sess.duration = Math.round(S.source === 'video' ? video.currentTime : (performance.now() - S.t0) / 1000);
+    const d = Drills.BY_ID[sess.drillId] || Drills.BY_ID.free;
+    sess.score = Drills.score(d, sess.shots, Court).value;
+    stopSource();
+    if (!sess.shots.length) {
+      sessions = sessions.filter(function (s) { return s.id !== sess.id; });
+      save(KEYS.sessions, sessions);
+      showView('home');
+      toast('No shots recorded — nothing saved');
+      return;
+    }
+    saveSession(sess);
+    renderSummary(sess, 'train');
+  }
+  $('btn-end').addEventListener('click', function () { endSession(); if ($('view-session').hidden === false) showView('home'); });
+
+  // ---------------------------------------------------------------
+  // 9. SUMMARY, HISTORY, CSV
+  // ---------------------------------------------------------------
+  function renderZoneTable(tbody, shots) {
+    const st = Court.zoneStats(shots);
+    tbody.innerHTML = '';
+    Court.ZONES.forEach(function (z) {
+      const s = st[z.id];
+      if (!s.att) return;
+      const status = Court.zoneStatus(z.id, s);
+      const tr = document.createElement('tr');
+      [z.name, s.made + '/' + s.att, Math.round(100 * s.made / s.att) + '%'].forEach(function (t) {
+        const td = document.createElement('td'); td.textContent = t; tr.appendChild(td);
+      });
+      const td = document.createElement('td');
+      const tag = document.createElement('span');
+      tag.className = 'tag ' + status;
+      tag.textContent = { hot: 'Hot', avg: 'OK', cold: 'Cold', none: 'Under 3' }[status];
+      td.appendChild(tag); tr.appendChild(td);
+      tbody.appendChild(tr);
+    });
+    if (!tbody.children.length) {
+      const tr = document.createElement('tr'), td = document.createElement('td');
+      td.colSpan = 4; td.textContent = 'No shots yet'; tr.appendChild(td); tbody.appendChild(tr);
+    }
+  }
+
+  function renderSummary(sess, from) {
+    S.summary = sess; S.summaryFrom = from;
+    const d = Drills.BY_ID[sess.drillId] || Drills.BY_ID.free;
+    const sc = Drills.score(d, sess.shots, Court);
+    $('sum-title').textContent = sess.drillName || d.name;
+    $('sum-date').textContent = new Date(sess.startedAt).toLocaleString() + (sess.source === 'video' ? ' · from a video' : '');
+    $('sum-score').textContent = sc.value === null ? '–' : String(sc.value);
+    $('sum-grade').textContent = sc.grade;
+    $('sum-made').textContent = sc.made + '/' + sc.att;
+    $('sum-pct').textContent = sc.att ? Math.round(sc.pct * 100) + '%' : '–';
+    $('sum-streak').textContent = String(Drills.bestStreak(sess.shots));
+    const last = sess.shots.length ? sess.shots[sess.shots.length - 1].t : 0;
+    $('sum-time').textContent = fmtTime(sess.duration || last);
+    const ul = $('sum-advice');
+    ul.innerHTML = '';
+    const tips = Drills.advice(d, sess.shots, Court);
+    if (!tips.length) tips.push('Nice work. Keep stacking sessions so the app can spot your trends.');
+    tips.forEach(function (t) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+    renderZoneTable($('sum-zones'), sess.shots);
+    showView('summary');
+    courtSummary.setShots(sess.shots);
+    courtSummary.draw();
+  }
+
+  function renderHistory() {
+    const list = $('hist-list');
+    list.innerHTML = '';
+    const sorted = sessions.slice().sort(function (a, b) { return (b.startedAt || '').localeCompare(a.startedAt || ''); });
+    if (!sorted.length) list.textContent = 'No sessions yet. Go train!';
+    sorted.forEach(function (sess) {
+      const made = sess.shots.filter(function (s) { return s.made; }).length, att = sess.shots.length;
+      const item = document.createElement('div'); item.className = 'hist-item';
+      const open = document.createElement('button'); open.type = 'button'; open.className = 'open';
+      const title = document.createElement('div');
+      title.textContent = (sess.drillName || 'Session') + ' — ' + made + '/' + att + (att ? ' (' + Math.round(100 * made / att) + '%)' : '');
+      const meta = document.createElement('div'); meta.className = 'meta';
+      meta.textContent = new Date(sess.startedAt).toLocaleString() +
+        (sess.score !== null && sess.score !== undefined ? ' · score ' + sess.score : '') +
+        (sess.endedAt ? '' : ' · unfinished');
+      open.appendChild(title); open.appendChild(meta);
+      open.addEventListener('click', function () { renderSummary(sess, 'history'); });
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'btn sm danger'; del.textContent = 'Delete';
+      del.addEventListener('click', function () {
+        if (!window.confirm('Delete this session?')) return;
+        sessions = sessions.filter(function (s) { return s.id !== sess.id; });
+        save(KEYS.sessions, sessions);
+        renderHistory();
+      });
+      item.appendChild(open); item.appendChild(del);
+      list.appendChild(item);
+    });
+    const all = [];
+    sessions.forEach(function (s) { s.shots.forEach(function (x) { all.push(x); }); });
+    courtHistory.setShots(all);
+    courtHistory.draw();
+  }
+
+  function toCsv(list) {
+    const rows = [['session_id', 'date', 'drill', 'shot', 'time_s', 'zone', 'zone_name', 'result', 'counted_by']];
+    list.forEach(function (sess) {
+      sess.shots.forEach(function (s, i) {
+        rows.push([sess.id, sess.startedAt, sess.drillName, i + 1, s.t, s.zone,
+          (Court.BY_ID[s.zone] || {}).name || s.zone, s.made ? 'make' : 'miss',
+          s.auto ? (s.fixed ? 'camera (fixed by hand)' : 'camera') : 'by hand']);
+      });
+    });
+    return rows.map(function (r) {
+      return r.map(function (v) {
+        const t = String(v === null || v === undefined ? '' : v);
+        return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+      }).join(',');
+    }).join('\n');
+  }
+  function download(name, text) {
+    const blob = new Blob([text], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
+
+  $('btn-csv').addEventListener('click', function () {
+    if (S.summary) download('shots-' + S.summary.startedAt.slice(0, 10) + '.csv', toCsv([S.summary]));
+  });
+  $('btn-csv-all').addEventListener('click', function () {
+    if (!sessions.length) { toast('Nothing to export yet'); return; }
+    download('shots-all.csv', toCsv(sessions));
+  });
+  $('btn-again').addEventListener('click', function () {
+    if (S.summary) S.drill = Drills.BY_ID[S.summary.drillId] || S.drill;
+    renderDrills(); showView('home');
+  });
+  $('btn-home').addEventListener('click', function () { showView(S.summaryFrom === 'history' ? 'history' : 'home'); });
+
+  // ---------------------------------------------------------------
+  // START-UP
+  // ---------------------------------------------------------------
+  function bindSettings() {
+    $('set-voice').value = settings.voice;
+    $('set-color').value = settings.color;
+    $('set-sens').value = settings.sens;
+    $('set-net').checked = settings.net;
+    $('set-debug').checked = settings.debug;
+    $('btn-sample').hidden = settings.color !== 'sampled';
+    $('set-voice').addEventListener('change', function (e) { settings.voice = e.target.value; saveSettings(); unlockVoice(); });
+    $('set-color').addEventListener('change', function (e) {
+      settings.color = e.target.value; saveSettings();
+      tracker.set({ colorMode: settings.color }); tracker.finder.reset();
+      $('btn-sample').hidden = settings.color !== 'sampled';
+    });
+    $('set-sens').addEventListener('input', function (e) {
+      settings.sens = Number(e.target.value); saveSettings(); tracker.set({ motionThreshold: settings.sens });
+    });
+    $('set-net').addEventListener('change', function (e) { settings.net = e.target.checked; saveSettings(); tracker.set({ netAssist: settings.net }); });
+    $('set-debug').addEventListener('change', function (e) { settings.debug = e.target.checked; saveSettings(); $('maskview').hidden = !settings.debug; });
+    $('set-speed').addEventListener('change', function (e) { video.playbackRate = parseFloat(e.target.value) || 1; });
+    $('btn-sample').addEventListener('click', function () {
+      if (S.source === 'video' && !video.paused) video.pause();
+      S.sampling = true; S.calib = 0;
+      hint('Tap the middle of the ball');
+      updateStatus();
+    });
+  }
+
+  $('btn-camera').addEventListener('click', function () { startSession('camera'); });
+  $('btn-video').addEventListener('click', function () { $('file-input').click(); });
+  $('file-input').addEventListener('change', function (e) {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (f) startSession('video', f);
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (!$('view-session').hidden) { drawCourtSession(); drawOverlay(performance.now()); }
+      if (!$('view-summary').hidden) courtSummary.draw();
+      if (!$('view-history').hidden) courtHistory.draw();
+    }, 150);
+  });
+
+  renderDrills();
+  bindSettings();
+  showView('home');
+  if (!window.isSecureContext) {
+    banner('Opened as a local file: “Test with a video” works, but the camera needs the https link (GitHub Pages).');
+  }
+})();
+
+</script>
+</body>
+</html>
